@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smart-scheduler-prod
+  labels:
+    environment: production
+    app: smart-scheduler
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smart-scheduler-staging
+  labels:
+    environment: staging
+    app: smart-scheduler

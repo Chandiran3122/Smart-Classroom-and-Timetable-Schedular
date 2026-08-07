@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # ---------------------------------------------
+  # MySQL Database (Dev)
+  # ---------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: smart-scheduler-mysql-dev
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=scheduler_db_dev
+    volumes:
+      - mysql-data-dev:/var/lib/mysql
+    networks:
+      - dev-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------
+  # Redis Cache (Dev)
+  # ---------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: smart-scheduler-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data-dev:/data
+    networks:
+      - dev-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------
+  # RabbitMQ (Dev)
+  # ---------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: smart-scheduler-rabbitmq-dev
+    ports:
+      - "5672:5672"
+      - "15672:15672" # Management UI
+    environment:
+      - RABBITMQ_DEFAULT_USER=dev
+      - RABBITMQ_DEFAULT_PASS=dev
+    volumes:
+      - rabbitmq-data-dev:/var/lib/rabbitmq
+    networks:
+      - dev-network
+
+volumes:
+  mysql-data-dev:
+  redis-data-dev:
+  rabbitmq-data-dev:
+
+networks:
+  dev-network:
+    driver: bridge

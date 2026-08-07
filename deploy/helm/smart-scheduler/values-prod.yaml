@@ -1,0 +1,49 @@
+replicaCount:
+  frontend: 3
+  backend: 5
+
+image:
+  frontend:
+    tag: "v1.0.0"
+  backend:
+    tag: "v1.0.0"
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+  hosts:
+    - host: scheduler.smartclassroom.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - hosts:
+        - scheduler.smartclassroom.com
+      secretName: smart-scheduler-tls
+
+autoscaling:
+  frontend:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+  backend:
+    enabled: true
+    minReplicas: 5
+    maxReplicas: 20
+
+env:
+  backend:
+    SPRING_PROFILES_ACTIVE: "prod"
+    SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-production:3306/scheduler_db?useSSL=false"
+
+# Note: Secrets should be managed externally via Vault, SealedSecrets, or AWS Secrets Manager
+# These are placed here for the sake of chart completeness if manual overriding is required
+secrets:
+  backend:
+    SPRING_DATASOURCE_USERNAME: "root"
+    SPRING_DATASOURCE_PASSWORD: "SuperSecureProductionPassword!"
+    JWT_SECRET: "Production-JWT-Secret-Key-Must-Be-At-Least-256-Bits-Long"

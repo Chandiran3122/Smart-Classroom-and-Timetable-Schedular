@@ -1,0 +1,59 @@
+import React from 'react';
+import { clsx } from 'clsx';
+
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: 'glass' | 'solid' | 'bordered';
+  hoverEffect?: boolean;
+}
+
+export const Card: React.FC<CardProps> = ({
+  children,
+  className,
+  variant = 'glass',
+  hoverEffect = true,
+  ...props
+}) => {
+  const variantStyles = {
+    glass: 'bg-slate-900/70 backdrop-blur-md border border-slate-800/80 text-slate-100 shadow-xl',
+    solid: 'bg-slate-900 border border-slate-800 text-slate-100 shadow-md',
+    bordered: 'bg-slate-950 border border-slate-800 text-slate-100',
+  };
+
+  return (
+    <div
+      className={clsx(
+        'rounded-2xl p-6 transition-all duration-200',
+        variantStyles[variant],
+        hoverEffect && 'hover:border-slate-700/80 hover:shadow-indigo-500/5',
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+};
+
+export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
+  <div className={clsx('flex items-center justify-between pb-4 border-b border-slate-800/60 mb-4', className)} {...props}>
+    {children}
+  </div>
+);
+
+export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({ children, className, ...props }) => (
+  <h3 className={clsx('text-base font-bold text-white tracking-tight leading-snug', className)} {...props}>
+    {children}
+  </h3>
+);
+
+export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = ({ children, className, ...props }) => (
+  <p className={clsx('text-xs text-slate-400 font-normal mt-0.5', className)} {...props}>
+    {children}
+  </p>
+);
+
+export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
+  <div className={clsx('space-y-4', className)} {...props}>
+    {children}
+  </div>
+);

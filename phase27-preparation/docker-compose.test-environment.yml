@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  mysqldb:
+    image: mysql:8.0
+    container_name: smart-classroom-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPassword123!
+      MYSQL_DATABASE: smart_classroom_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: AppPassword123!
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: smart-classroom-redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: phase27-preparation/Dockerfile.backend
+    container_name: smart-classroom-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/smart_classroom_db?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: appuser
+      SPRING_DATASOURCE_PASSWORD: AppPassword123!
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      mysqldb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: phase27-preparation/Dockerfile.frontend
+    container_name: smart-classroom-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend

@@ -1,0 +1,75 @@
+# Default values for smart-scheduler.
+replicaCount:
+  frontend: 1
+  backend: 1
+
+image:
+  frontend:
+    repository: smartclassroom/frontend
+    pullPolicy: IfNotPresent
+    tag: "latest"
+  backend:
+    repository: smartclassroom/backend
+    pullPolicy: IfNotPresent
+    tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+
+podSecurityContext:
+  runAsNonRoot: true
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: scheduler.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+
+resources:
+  frontend:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  backend:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+
+autoscaling:
+  frontend:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+  backend:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+env:
+  backend:
+    SPRING_PROFILES_ACTIVE: "dev"
+    SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/scheduler_db"
+    SPRING_DATA_REDIS_HOST: "redis"
+
+secrets:
+  backend:
+    SPRING_DATASOURCE_USERNAME: "root"
+    SPRING_DATASOURCE_PASSWORD: "rootpassword"
+    JWT_SECRET: "development-secret-key-change-in-prod"

@@ -1,0 +1,32 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+build/
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+logs/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# IDE and Editor files
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# Environment and sensitive data
+.env
+.env.*
+!.env.example
+
+# Testing / Coverage
+coverage/
+.nyc_output/

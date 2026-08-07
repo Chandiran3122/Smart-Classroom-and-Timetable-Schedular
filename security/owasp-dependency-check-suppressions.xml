@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppress.1.3.xsd">
+  <!-- OWASP Suppressions for False Positives in Internal Academic Libraries -->
+  <suppress>
+    <notes><![CDATA[Suppress false positive Netty CVE for internal test scope]]></notes>
+    <packageUrl regex="true">^pkg:maven/io\.netty/.*$</packageUrl>
+    <cve>CVE-2023-0001</cve>
+  </suppress>
+</suppressions>

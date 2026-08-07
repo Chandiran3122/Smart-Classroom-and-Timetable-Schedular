@@ -1,0 +1,48 @@
+# Future-ready Python AI Service Dockerfile
+# Stage 1: Build dependencies
+FROM python:3.11-slim AS builder
+
+WORKDIR /app
+
+# Install build dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends gcc python3-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy requirements file (to be created in Phase 28)
+# COPY requirements.txt .
+# RUN pip install --user -r requirements.txt
+
+# Stage 2: Runtime image
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Create a non-root user
+RUN groupadd -r aiuser && useradd -r -g aiuser aiuser
+
+# Copy installed dependencies from builder
+# COPY --from=builder /root/.local /home/aiuser/.local
+
+# Ensure local bin is on PATH
+ENV PATH=/home/aiuser/.local/bin:$PATH
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Copy application source code (future)
+# COPY src/ ./src/
+
+# Change ownership
+RUN chown -R aiuser:aiuser /app
+
+USER aiuser
+
+EXPOSE 5000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s \
+  CMD curl -f http://localhost:5000/health || exit 1
+
+# Start command
+# CMD ["gunicorn", "--bind", "0.0.0.0:5000", "src.main:app"]
+CMD ["echo", "AI Service placeholder container"]

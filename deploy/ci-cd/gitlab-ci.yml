@@ -1,0 +1,134 @@
+stages:
+  - test
+  - build
+  - publish
+  - validate
+  - deploy
+
+variables:
+  REGISTRY: $CI_REGISTRY
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+
+# Cache Maven dependencies
+cache:
+  key: "$CI_JOB_NAME"
+  paths:
+    - .m2/repository/
+    - frontend/node_modules/
+
+# -------------------------------------------------------
+# Stage: Test
+# -------------------------------------------------------
+test-backend:
+  stage: test
+  image: eclipse-temurin:17-jdk-jammy
+  script:
+    - cd backend && ./mvnw clean test
+  artifacts:
+    reports:
+      junit: backend/target/surefire-reports/*.xml
+    paths:
+      - backend/target/
+
+test-frontend:
+  stage: test
+  image: node:20-alpine
+  script:
+    - cd frontend && npm ci && npm run build
+
+# -------------------------------------------------------
+# Stage: Build Docker Images
+# -------------------------------------------------------
+build-backend:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  needs: [test-backend]
+  script:
+    - docker build -f deploy/docker/backend/Dockerfile.prod -t $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA ./backend
+    - docker save $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA > backend-image.tar
+  artifacts:
+    paths:
+      - backend-image.tar
+
+build-frontend:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  needs: [test-frontend]
+  script:
+    - docker build -f deploy/docker/frontend/Dockerfile.prod -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA ./frontend
+    - docker save $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA > frontend-image.tar
+  artifacts:
+    paths:
+      - frontend-image.tar
+
+# -------------------------------------------------------
+# Stage: Publish to Registry
+# -------------------------------------------------------
+publish-images:
+  stage: publish
+  image: docker:24
+  services:
+    - docker:24-dind
+  only:
+    - main
+    - /^release\/.*/
+  needs: [build-backend, build-frontend]
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker load < backend-image.tar
+    - docker push $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker tag $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA $BACKEND_IMAGE:latest
+    - docker push $BACKEND_IMAGE:latest
+    - docker load < frontend-image.tar
+    - docker push $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker tag $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA $FRONTEND_IMAGE:latest
+    - docker push $FRONTEND_IMAGE:latest
+
+# -------------------------------------------------------
+# Stage: Helm Validate
+# -------------------------------------------------------
+validate-helm:
+  stage: validate
+  image: alpine/helm:3.14.0
+  script:
+    - helm lint ./deploy/helm/smart-scheduler
+    - helm lint ./deploy/helm/smart-scheduler --values ./deploy/helm/smart-scheduler/values-prod.yaml
+    - helm template smart-scheduler ./deploy/helm/smart-scheduler --values ./deploy/helm/smart-scheduler/values-prod.yaml > /dev/null
+  only:
+    - main
+    - merge_requests
+
+# -------------------------------------------------------
+# Stage: Deploy
+# -------------------------------------------------------
+deploy-production:
+  stage: deploy
+  image: alpine/helm:3.14.0
+  only:
+    - main
+  environment:
+    name: production
+  needs: [publish-images, validate-helm]
+  before_script:
+    - mkdir -p ~/.kube && echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
+  script:
+    - kubectl apply -f deploy/k8s/namespaces.yaml
+    - |
+      helm upgrade --install smart-scheduler ./deploy/helm/smart-scheduler \
+        --namespace smart-scheduler-prod \
+        --create-namespace \
+        --values ./deploy/helm/smart-scheduler/values-prod.yaml \
+        --set image.backend.tag=$CI_COMMIT_SHORT_SHA \
+        --set image.frontend.tag=$CI_COMMIT_SHORT_SHA \
+        --atomic \
+        --timeout 5m \
+        --wait
+    - kubectl rollout status deployment/smart-scheduler-backend -n smart-scheduler-prod
+    - kubectl rollout status deployment/smart-scheduler-frontend -n smart-scheduler-prod

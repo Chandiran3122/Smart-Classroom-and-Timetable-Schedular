@@ -1,0 +1,11 @@
+apiVersion: v2
+name: smart-scheduler
+description: AI-Powered Smart Classroom & Timetable Scheduler Enterprise Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+maintainers:
+  - name: Platform Engineering Team
+dependencies:
+  # Reference external charts for robust stateful sets (typically done via Bitnami in real-world)
+  # Keeping it standalone for this repository per requirements

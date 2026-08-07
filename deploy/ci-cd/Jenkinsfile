@@ -1,0 +1,114 @@
+pipeline {
+    agent any
+
+    environment {
+        REGISTRY        = 'registry.smartclassroom.com'
+        BACKEND_IMAGE   = "${env.REGISTRY}/smart-scheduler/backend"
+        FRONTEND_IMAGE  = "${env.REGISTRY}/smart-scheduler/frontend"
+        KUBECONFIG      = credentials('kubeconfig-prod')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Test Backend') {
+            steps {
+                dir('backend') {
+                    sh './mvnw clean test'
+                }
+            }
+            post {
+                always {
+                    junit 'backend/target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Test Frontend') {
+            steps {
+                dir('frontend') {
+                    sh 'npm ci && npm run build'
+                }
+            }
+        }
+
+        stage('Build Docker Images') {
+            parallel {
+                stage('Backend Image') {
+                    steps {
+                        sh """
+                        docker build \
+                          -f deploy/docker/backend/Dockerfile.prod \
+                          -t ${env.BACKEND_IMAGE}:${env.GIT_COMMIT[0..7]} \
+                          ./backend
+                        """
+                    }
+                }
+                stage('Frontend Image') {
+                    steps {
+                        sh """
+                        docker build \
+                          -f deploy/docker/frontend/Dockerfile.prod \
+                          -t ${env.FRONTEND_IMAGE}:${env.GIT_COMMIT[0..7]} \
+                          ./frontend
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Push to Registry') {
+            when {
+                branch 'main'
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'registry-credentials', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh "echo $DOCKER_PASS | docker login ${env.REGISTRY} -u $DOCKER_USER --password-stdin"
+                    sh "docker push ${env.BACKEND_IMAGE}:${env.GIT_COMMIT[0..7]}"
+                    sh "docker push ${env.FRONTEND_IMAGE}:${env.GIT_COMMIT[0..7]}"
+                }
+            }
+        }
+
+        stage('Helm Lint') {
+            steps {
+                sh 'helm lint ./deploy/helm/smart-scheduler --values ./deploy/helm/smart-scheduler/values-prod.yaml'
+            }
+        }
+
+        stage('Deploy to Production') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh """
+                kubectl apply -f deploy/k8s/namespaces.yaml
+
+                helm upgrade --install smart-scheduler ./deploy/helm/smart-scheduler \
+                  --namespace smart-scheduler-prod \
+                  --create-namespace \
+                  --values ./deploy/helm/smart-scheduler/values-prod.yaml \
+                  --set image.backend.tag=${env.GIT_COMMIT[0..7]} \
+                  --set image.frontend.tag=${env.GIT_COMMIT[0..7]} \
+                  --atomic \
+                  --timeout 5m
+                """
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Deployment to production succeeded!'
+        }
+        failure {
+            echo 'Deployment failed. Review logs above.'
+            // Helm rollback on failure
+            sh 'helm rollback smart-scheduler --namespace smart-scheduler-prod || true'
+        }
+    }
+}
