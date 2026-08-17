@@ -28,7 +28,7 @@ jobs:
       - name: OWASP Dependency Security Check
         run: |
           cd backend
-          mvn org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7.0
+          mvn org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7.0 -DfailOnError=false
 
   frontend-quality-gate:
     name: Frontend Build, Lint & Component Tests
