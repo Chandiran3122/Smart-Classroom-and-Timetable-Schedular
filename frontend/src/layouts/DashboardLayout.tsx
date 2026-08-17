@@ -6,7 +6,6 @@ import { toggleThemeMode, toggleSidebar, toggleNotificationCenter, toggleAiDrawe
 import {
   Cpu,
   LayoutDashboard,
-  Building2,
   BookOpen,
   Calendar,
   Users,
@@ -64,34 +63,70 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [isDark]);
 
-  const navItems: NavItem[] = [
-    { name: 'Admin Dashboard', path: '/admin/dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['ADMIN'] },
-    { name: 'Faculty Portal', path: '/faculty/dashboard', icon: <Clock className="w-4 h-4" />, roles: ['FACULTY', 'DEPT_HEAD'] },
-    { name: 'Student Portal', path: '/student/dashboard', icon: <GraduationCap className="w-4 h-4" />, roles: ['STUDENT'] },
-    { name: 'HOD Console', path: '/department/dashboard', icon: <Building2 className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+  const getRoleNavItems = (): NavItem[] => {
+    switch (activeRole) {
+      case 'STUDENT':
+        return [
+          { name: 'Dashboard', path: '/student/dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'My Timetable', path: '/student/timetable', icon: <Calendar className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'My Classes', path: '/student/classes', icon: <BookOpen className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Attendance', path: '/student/attendance', icon: <CheckCircle2 className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Subjects', path: '/student/subjects', icon: <Layers className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Announcements', path: '/student/announcements', icon: <Bell className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Notifications', path: '/student/notifications', icon: <Bell className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Leave Request', path: '/student/leave-request', icon: <Clock className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Reports', path: '/student/reports', icon: <FileText className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Settings', path: '/student/settings', icon: <Settings className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Profile View', path: '/profile', icon: <User className="w-4 h-4" />, roles: ['STUDENT'] },
+          { name: 'Study Materials', path: '/student/study-materials', icon: <BookOpen className="w-4 h-4" />, roles: ['STUDENT'] },
+        ];
+      case 'FACULTY':
+        return [
+          { name: 'Dashboard', path: '/faculty/dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'My Timetable', path: '/faculty/timetable', icon: <Calendar className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'My Classes', path: '/faculty/classes', icon: <BookOpen className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Students', path: '/faculty/students', icon: <GraduationCap className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Attendance', path: '/faculty/attendance', icon: <CheckCircle2 className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Subjects', path: '/faculty/subjects', icon: <Layers className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Subject Materials', path: '/faculty/materials', icon: <FileText className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Leave Request', path: '/faculty/leave-request', icon: <Clock className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Reports', path: '/faculty/reports', icon: <BarChart3 className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Notifications', path: '/faculty/notifications', icon: <Bell className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Settings', path: '/faculty/settings', icon: <Settings className="w-4 h-4" />, roles: ['FACULTY'] },
+          { name: 'Profile View', path: '/profile', icon: <User className="w-4 h-4" />, roles: ['FACULTY'] },
+        ];
+      case 'DEPT_HEAD':
+        return [
+          { name: 'Dashboard', path: '/department/dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Timetable View', path: '/department/timetable', icon: <Calendar className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Faculty Management', path: '/admin/faculty', icon: <Users className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Students Management', path: '/admin/students', icon: <GraduationCap className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Subjects Management', path: '/admin/subjects', icon: <BookOpen className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Rooms Management', path: '/admin/rooms', icon: <Grid className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Reports & Analytics', path: '/analytics', icon: <BarChart3 className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Notifications', path: '/department/notifications', icon: <Bell className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+          { name: 'Settings', path: '/department/settings', icon: <Settings className="w-4 h-4" />, roles: ['DEPT_HEAD'] },
+        ];
+      case 'ADMIN':
+      default:
+        return [
+          { name: 'Admin Dashboard', path: '/admin/dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Classes Management', path: '/admin/classes', icon: <Layers className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Rooms Management', path: '/admin/rooms', icon: <Grid className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Faculty Management', path: '/admin/faculty', icon: <Users className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Students Management', path: '/admin/students', icon: <GraduationCap className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Subjects Management', path: '/admin/subjects', icon: <BookOpen className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Timetable Management', path: '/timetable/planner', icon: <Calendar className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'AI Timetable Generation', path: '/admin/ai-generator', icon: <Cpu className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Reports & Analytics', path: '/analytics', icon: <BarChart3 className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Notifications Management', path: '/admin/notifications', icon: <Bell className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Settings', path: '/admin/settings', icon: <Settings className="w-4 h-4" />, roles: ['ADMIN'] },
+          { name: 'Admin Profile', path: '/profile', icon: <User className="w-4 h-4" />, roles: ['ADMIN'] },
+        ];
+    }
+  };
 
-    { name: 'My Profile & Account', path: '/profile', icon: <User className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY', 'STUDENT'] },
-    { name: 'Attendance & Roster', path: '/admin/attendance', icon: <CheckCircle2 className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY'] },
-    { name: 'Faculty Members', path: '/admin/faculty', icon: <Users className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY'] },
-    { name: 'Student Members', path: '/admin/students', icon: <GraduationCap className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY'] },
-    { name: 'Timetable Planner', path: '/timetable/planner', icon: <Calendar className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY', 'STUDENT'] },
-    { name: 'Departments', path: '/admin/departments', icon: <Building2 className="w-4 h-4" />, roles: ['ADMIN'] },
-
-
-    { name: 'Programs & Courses', path: '/admin/programs', icon: <Layers className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD'] },
-    { name: 'Subjects & Curriculum', path: '/admin/subjects', icon: <BookOpen className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD'] },
-    { name: 'Rooms & Labs', path: '/admin/rooms', icon: <Grid className="w-4 h-4" />, roles: ['ADMIN'] },
-
-    { name: 'Faculty Workload', path: '/faculty/workload', icon: <Users className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY'] },
-    { name: 'Substitutions & Leave', path: '/faculty/substitutions', icon: <Clock className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY'] },
-    { name: 'Elective Bidding & Allocation', path: '/student/electives', icon: <GraduationCap className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD', 'FACULTY', 'STUDENT'] },
-
-    { name: 'Analytics & KPIs', path: '/analytics', icon: <BarChart3 className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD'] },
-    { name: 'Reports & Exports', path: '/reports', icon: <FileText className="w-4 h-4" />, roles: ['ADMIN', 'DEPT_HEAD'] },
-    { name: 'AI Constraint Rules', path: '/admin/settings', icon: <Settings className="w-4 h-4" />, roles: ['ADMIN'] },
-  ];
-
-  const filteredNavItems = navItems.filter((item) => item.roles.includes(activeRole));
+  const filteredNavItems = getRoleNavItems();
 
 
   const handleRoleChange = (role: UserRole) => {

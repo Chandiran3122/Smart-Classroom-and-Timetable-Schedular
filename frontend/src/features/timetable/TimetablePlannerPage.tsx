@@ -58,42 +58,31 @@ export const TimetablePlannerPage: React.FC = () => {
     ],
   };
 
-  // Year -> Department -> Section Cascade Selectors
+  // Year -> Department -> Section Sequential Cascade Selectors
   const [selectedYear, setSelectedYear] = useState<string>('3RD_YEAR');
   const [selectedDept, setSelectedDept] = useState<string>('Computer Science & Engineering');
   const [selectedSection, setSelectedSection] = useState<string>('CS-6A');
 
   const getFilteredSections = (dept: string, year: string) => {
+    if (!dept) return [];
     const sections = departmentSectionsMap[dept] || [];
-    if (year === 'ALL') return sections;
+    if (!year || year === 'ALL') return sections;
     return sections.filter((s) => s.year === year);
   };
 
   const handleYearChange = (newYear: string) => {
     setSelectedYear(newYear);
-    // Find available sections for current department in selected year
-    const availableSections = getFilteredSections(selectedDept, newYear);
-    if (availableSections.length > 0) {
-      setSelectedSection(availableSections[0].value);
-    } else {
-      // Fall back to first department with available sections for this year
-      for (const deptKey of Object.keys(departmentSectionsMap)) {
-        const secs = getFilteredSections(deptKey, newYear);
-        if (secs.length > 0) {
-          setSelectedDept(deptKey);
-          setSelectedSection(secs[0].value);
-          break;
-        }
-      }
-    }
+    setSelectedDept('');
+    setSelectedSection('');
   };
 
   const handleDepartmentChange = (newDept: string) => {
     setSelectedDept(newDept);
-    const availableSections = getFilteredSections(newDept, selectedYear);
-    if (availableSections.length > 0) {
-      setSelectedSection(availableSections[0].value);
-    }
+    setSelectedSection('');
+  };
+
+  const handleSectionChange = (newSection: string) => {
+    setSelectedSection(newSection);
   };
 
 
@@ -350,46 +339,59 @@ export const TimetablePlannerPage: React.FC = () => {
       {canSwitchPerspective && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-900/80 rounded-2xl border border-slate-800 shadow-lg">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">1. Select Year:</span>
-            {/* 1st: Academic Year Selector */}
-            <select
-              value={selectedYear}
-              onChange={(e) => handleYearChange(e.target.value)}
-              className="px-3 py-1.5 bg-slate-950 border border-purple-500/50 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-purple-500 shadow-inner font-mono"
-            >
-              <option value="ALL">All Academic Years</option>
-              <option value="1ST_YEAR">1st Year (Semesters 1 & 2)</option>
-              <option value="2ND_YEAR">2nd Year (Semesters 3 & 4)</option>
-              <option value="3RD_YEAR">3rd Year (Semesters 5 & 6)</option>
-              <option value="4TH_YEAR">4th Year (Semesters 7 & 8)</option>
-            </select>
+            {/* 1st: Academic Year Selector (Step 1) */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-purple-400 uppercase tracking-wider font-mono">1. Select Year:</span>
+              <select
+                value={selectedYear}
+                onChange={(e) => handleYearChange(e.target.value)}
+                className="px-3 py-1.5 bg-slate-950 border border-purple-500/50 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-purple-500 shadow-inner font-mono"
+              >
+                <option value="">-- Select Year --</option>
+                <option value="1ST_YEAR">1st Year (Semesters 1 & 2)</option>
+                <option value="2ND_YEAR">2nd Year (Semesters 3 & 4)</option>
+                <option value="3RD_YEAR">3rd Year (Semesters 5 & 6)</option>
+                <option value="4TH_YEAR">4th Year (Semesters 7 & 8)</option>
+                <option value="ALL">All Academic Years</option>
+              </select>
+            </div>
 
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">2. Department:</span>
-            {/* 2nd: Department Selector */}
-            <select
-              value={selectedDept}
-              onChange={(e) => handleDepartmentChange(e.target.value)}
-              className="px-3 py-1.5 bg-slate-950 border border-indigo-500/50 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-inner"
-            >
-              <option value="Computer Science & Engineering">Computer Science & Engineering (CSE)</option>
-              <option value="Information Technology">Information Technology (IT)</option>
-              <option value="Electronics & Communication">Electronics & Communication (ECE)</option>
-              <option value="Mechanical Engineering">Mechanical Engineering (MECH)</option>
-            </select>
+            {/* 2nd: Department Selector (Step 2 - Only shown after Year is selected) */}
+            {selectedYear ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider font-mono">2. Select Department:</span>
+                <select
+                  value={selectedDept}
+                  onChange={(e) => handleDepartmentChange(e.target.value)}
+                  className="px-3 py-1.5 bg-slate-950 border border-indigo-500/50 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-inner"
+                >
+                  <option value="">-- Select Department --</option>
+                  <option value="Computer Science & Engineering">Computer Science & Engineering (CSE)</option>
+                  <option value="Information Technology">Information Technology (IT)</option>
+                  <option value="Electronics & Communication">Electronics & Communication (ECE)</option>
+                  <option value="Mechanical Engineering">Mechanical Engineering (MECH)</option>
+                </select>
+              </div>
+            ) : null}
 
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">3. Class Section:</span>
-            {/* 3rd: Section Selector */}
-            <select
-              value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="px-3 py-1.5 bg-slate-950 border border-emerald-500/50 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-inner font-mono"
-            >
-              {getFilteredSections(selectedDept, selectedYear).map((sec) => (
-                <option key={sec.value} value={sec.value}>
-                  {sec.label}
-                </option>
-              ))}
-            </select>
+            {/* 3rd: Section Selector (Step 3 - Only shown after Department is selected) */}
+            {selectedYear && selectedDept ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider font-mono">3. Select Section:</span>
+                <select
+                  value={selectedSection}
+                  onChange={(e) => handleSectionChange(e.target.value)}
+                  className="px-3 py-1.5 bg-slate-950 border border-emerald-500/50 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-inner font-mono"
+                >
+                  <option value="">-- Select Section --</option>
+                  {getFilteredSections(selectedDept, selectedYear).map((sec) => (
+                    <option key={sec.value} value={sec.value}>
+                      {sec.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
           </div>
 
 
@@ -485,23 +487,61 @@ export const TimetablePlannerPage: React.FC = () => {
         </div>
       )}
 
-      {/* Timetable Master Grid: Days on Left, Periods on Top */}
-      <Card className="overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>{selectedDept} - {selectedSection} Timetable Grid</CardTitle>
-            <CardDescription>
-              {canManageTimetable
-                ? 'Days listed on left • Periods 1 to 7 & Breaks across top • Click any slot to edit or create entries'
-                : 'Days listed on left • Periods 1 to 7 & Breaks across top • View-only course schedule'}
-            </CardDescription>
+      {/* Sequential Disclosure Guidance / Master Grid Rendering */}
+      {perspective === 'STUDENT_CLASS' && !selectedYear ? (
+        <div className="p-8 text-center bg-slate-900/60 border border-slate-800 rounded-3xl space-y-3 shadow-xl">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-bold text-lg">
+            1
           </div>
-          {canManageTimetable && (
-            <Badge variant="purple" className="hidden sm:inline-flex">
-              Full Creation & Edit Control Enabled
-            </Badge>
-          )}
-        </CardHeader>
+          <h3 className="text-base font-bold text-white">Step 1: Select Academic Year</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Please select an Academic Year from the dropdown above to reveal available Department choices.
+          </p>
+        </div>
+      ) : perspective === 'STUDENT_CLASS' && !selectedDept ? (
+        <div className="p-8 text-center bg-slate-900/60 border border-slate-800 rounded-3xl space-y-3 shadow-xl">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold text-lg">
+            2
+          </div>
+          <h3 className="text-base font-bold text-white">Step 2: Select Department</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Academic Year selected. Now choose a Department to filter available class sections.
+          </p>
+        </div>
+      ) : perspective === 'STUDENT_CLASS' && !selectedSection ? (
+        <div className="p-8 text-center bg-slate-900/60 border border-slate-800 rounded-3xl space-y-3 shadow-xl">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-lg">
+            3
+          </div>
+          <h3 className="text-base font-bold text-white">Step 3: Select Class Section</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Department selected. Now select a Class Section (e.g. CS-6A) to display the master timetable grid.
+          </p>
+        </div>
+      ) : (
+        /* Timetable Master Grid: Days on Left, Periods on Top */
+        <Card className="overflow-hidden">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>
+                {perspective === 'STUDENT_CLASS'
+                  ? `${selectedDept} - ${selectedSection} Timetable Grid`
+                  : perspective === 'FACULTY_PERSONAL'
+                  ? `Faculty Schedule: ${selectedFaculty}`
+                  : `Room Schedule: ${selectedRoom}`}
+              </CardTitle>
+              <CardDescription>
+                {canManageTimetable
+                  ? 'Days listed on left • Periods 1 to 7 & Breaks across top • Click any slot to edit or create entries'
+                  : 'Days listed on left • Periods 1 to 7 & Breaks across top • View-only course schedule'}
+              </CardDescription>
+            </div>
+            {canManageTimetable && (
+              <Badge variant="purple" className="hidden sm:inline-flex">
+                Full Creation & Edit Control Enabled
+              </Badge>
+            )}
+          </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs min-w-[1100px]">
             <thead>
@@ -606,6 +646,7 @@ export const TimetablePlannerPage: React.FC = () => {
           </table>
         </CardContent>
       </Card>
+      )}
 
       {/* Class Slot View / Edit Modal */}
 
