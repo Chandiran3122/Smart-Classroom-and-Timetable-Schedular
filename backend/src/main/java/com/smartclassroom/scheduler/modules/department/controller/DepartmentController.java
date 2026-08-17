@@ -118,7 +118,11 @@ public class DepartmentController {
     @GetMapping
     @Operation(summary = "Get all active departments in tenant")
     public ResponseEntity<ApiResponse<List<DepartmentResponse>>> getAllDepartments(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        List<DepartmentResponse> response = departmentService.getAllDepartments(userDetails.getTenantId());
+        String tenantId = (userDetails != null && userDetails.getTenantId() != null) ? userDetails.getTenantId() : "default-tenant";
+        List<DepartmentResponse> response = departmentService.getAllDepartments(tenantId);
+        if (response == null) {
+            response = List.of();
+        }
         return ResponseEntity.ok(ApiResponse.success(response, "Departments retrieved successfully", null));
     }
 

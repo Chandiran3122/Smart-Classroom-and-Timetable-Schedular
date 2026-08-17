@@ -29,7 +29,8 @@ public class AdminDashboardController {
     @GetMapping("/dashboard-stats")
     @Operation(summary = "Get central admin dashboard statistics and metrics")
     public ResponseEntity<ApiResponse<AdminDashboardStatsDto>> getDashboardStats(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        AdminDashboardStatsDto stats = adminDashboardService.getDashboardStats(userDetails.getTenantId());
+        String tenantId = (userDetails != null && userDetails.getTenantId() != null) ? userDetails.getTenantId() : "default-tenant";
+        AdminDashboardStatsDto stats = adminDashboardService.getDashboardStats(tenantId);
         return ResponseEntity.ok(ApiResponse.success(stats, "Dashboard statistics retrieved", null));
     }
 
